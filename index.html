@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>What the Freight - 3D Warehouse Prototype</title>
+  <meta name="description" content="What the Freight is an immersive browser-based warehouse forklift game by Stuff, Inc." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-mark">WTF</div>
+        <div>
+          <strong>What the Freight</strong>
+          <span>Stuff, Inc. Distribution Center</span>
+        </div>
+      </div>
+      <nav class="top-actions" aria-label="Site actions">
+        <button id="navHome" class="nav-btn active">Home</button>
+        <button id="navPlay" class="nav-btn">Play</button>
+        <button id="navLevels" class="nav-btn">Levels</button>
+        <button id="navGarage" class="nav-btn">Garage</button>
+        <button id="soundBtn" class="nav-btn">Sound Off</button>
+        <button id="profileBtn" class="nav-btn profile-chip">Guest Operator</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="homeScreen" class="screen active home-layout">
+        <div class="hero glass">
+          <p class="eyebrow">3D warehouse prototype</p>
+          <h1>Forklift shifts just got way too real.</h1>
+          <p class="lead">Drive a forklift in a third-person warehouse view, pick pallets, dodge cones and carts, talk to coworkers, survive random Stuff, Inc. chaos, and try not to become tomorrow's safety video.</p>
+          <div class="hero-actions">
+            <button id="startShiftBtn" class="primary">Start Shift</button>
+            <button id="chooseLevelBtn" class="secondary">Choose Level</button>
+          </div>
+          <div class="feature-pills">
+            <span>Third-person forklift</span>
+            <span>Warehouse ambience</span>
+            <span>NPC dialogue</span>
+            <span>Timed levels</span>
+          </div>
+        </div>
+        <div class="home-card glass">
+          <div class="mini-scene" aria-hidden="true">
+            <div class="warehouse-bg"></div>
+            <div class="mini-rack r1"></div>
+            <div class="mini-rack r2"></div>
+            <div class="mini-forklift"><i></i><b></b></div>
+            <div class="mini-pallet p1"></div>
+            <div class="mini-pallet p2"></div>
+            <div class="scan-line"></div>
+          </div>
+          <h2>Current MVP</h2>
+          <p>Forklift Operator Mode is playable now. Truck Driver, Store Rush, and Mission Mode are still future expansions.</p>
+          <ul>
+            <li>WASD / Arrow keys: drive</li>
+            <li>Space or E: pick up / drop pallet</li>
+            <li>F: talk to nearby coworker</li>
+            <li>C: camera mode</li>
+            <li>H: horn</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="playScreen" class="screen play-layout">
+        <div class="game-card glass">
+          <div class="game-toolbar">
+            <div>
+              <p class="eyebrow">Forklift Operator</p>
+              <h2 id="levelTitle">Inbound Basics</h2>
+            </div>
+            <div class="toolbar-actions">
+              <button id="pauseBtn" class="secondary small">Pause</button>
+              <button id="cameraBtn" class="secondary small">Camera</button>
+              <button id="resetBtn" class="secondary small">Restart</button>
+              <button id="menuBtn" class="secondary small">Menu</button>
+            </div>
+          </div>
+
+          <div id="gameViewport" class="game-viewport">
+            <canvas id="gameCanvas" aria-label="3D warehouse game canvas"></canvas>
+            <div class="hud top-left">
+              <div><span>Time</span><b id="timeHud">00:00</b></div>
+              <div><span>Delivered</span><b id="deliveredHud">0/0</b></div>
+              <div><span>Damage</span><b id="damageHud">0%</b></div>
+            </div>
+            <div class="hud top-right">
+              <div><span>Coins</span><b id="coinsHud">0</b></div>
+              <div><span>XP</span><b id="xpHud">0</b></div>
+              <div><span>Camera</span><b id="cameraHud">Chase</b></div>
+            </div>
+            <div id="objectiveHud" class="objective-hud">Pick the highlighted pallet and bring it to the matching glowing zone.</div>
+            <div id="interactionHint" class="interaction-hint hidden">Press F to talk</div>
+            <div id="centerToast" class="center-toast hidden"></div>
+
+            <div id="dialoguePanel" class="dialogue-panel hidden" role="dialog" aria-live="polite">
+              <div class="dialogue-speaker">
+                <span id="speakerAvatar">JS</span>
+                <div>
+                  <strong id="speakerName">Jada</strong>
+                  <small id="speakerRole">Receiving Lead</small>
+                </div>
+              </div>
+              <p id="dialogueText">Dialogue goes here.</p>
+              <div id="dialogueChoices" class="dialogue-choices"></div>
+            </div>
+
+            <div id="resultOverlay" class="overlay hidden">
+              <div class="overlay-card glass">
+                <p id="resultEyebrow" class="eyebrow">Shift Complete</p>
+                <h2 id="resultHeading">Nice run.</h2>
+                <div id="starRow" class="star-row">★ ★ ★</div>
+                <p id="resultText">Results will appear here.</p>
+                <div id="rewardText" class="reward-text"></div>
+                <div class="hero-actions centered">
+                  <button id="nextLevelBtn" class="primary">Next Level</button>
+                  <button id="retryLevelBtn" class="secondary">Retry</button>
+                  <button id="backToMenuBtn" class="secondary">Menu</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="pauseOverlay" class="overlay hidden">
+              <div class="overlay-card glass">
+                <p class="eyebrow">Paused</p>
+                <h2>Shift on hold.</h2>
+                <p>Somewhere in aisle 12, a pallet jack is beeping into the void.</p>
+                <div class="hero-actions centered">
+                  <button id="resumeBtn" class="primary">Resume</button>
+                  <button id="pauseMenuBtn" class="secondary">Menu</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="loadingOverlay" class="loading-overlay">
+              <div class="spinner"></div>
+              <strong>Loading 3D warehouse...</strong>
+              <span>If this never disappears, the Three.js CDN may be blocked.</span>
+            </div>
+          </div>
+
+          <div class="touch-controls" aria-label="Touch controls">
+            <div class="touch-grid">
+              <button data-touch="forward">▲</button>
+              <button data-touch="left">◀</button>
+              <button data-touch="brake">▼</button>
+              <button data-touch="right">▶</button>
+            </div>
+            <button id="touchAction" class="touch-action">Pick / Drop</button>
+            <button id="touchTalk" class="touch-action secondary-touch">Talk</button>
+          </div>
+        </div>
+
+        <aside class="side-panel glass">
+          <div class="profile-line">
+            <div class="avatar">SI</div>
+            <div>
+              <strong id="sideName">Guest Operator</strong>
+              <span>Stuff, Inc. trainee</span>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div><b id="sideCoins">0</b><span>Coins</span></div>
+            <div><b id="sideXp">0</b><span>XP</span></div>
+            <div><b id="sideBest">0</b><span>Best Stars</span></div>
+            <div><b id="sideLevel">1</b><span>Unlocked</span></div>
+          </div>
+          <div class="objective-card">
+            <h3>Shift tips</h3>
+            <ul>
+              <li>Green rings mark correct drop zones.</li>
+              <li>Red collisions increase damage.</li>
+              <li>Talk to NPCs for clues, lore, or nonsense.</li>
+              <li>Honk with H. Immature? Yes. Useful? Also yes.</li>
+            </ul>
+          </div>
+          <div class="mode-list">
+            <h3>Modes</h3>
+            <button class="mode active">Forklift Operator <span>Playable now</span></button>
+            <button class="mode locked">Truck Driver <span>Coming soon</span></button>
+            <button class="mode locked">Store Rush <span>Coming soon</span></button>
+            <button class="mode locked">Mission Mode <span>Coming soon</span></button>
+          </div>
+        </aside>
+      </section>
+
+      <section id="levelsScreen" class="screen levels-layout">
+        <div class="screen-head">
+          <p class="eyebrow">Level Select</p>
+          <h2>Pick a forklift shift</h2>
+          <p>XP unlocks newer shifts. This version saves progress locally in your browser.</p>
+        </div>
+        <div id="levelGrid" class="level-grid"></div>
+      </section>
+
+      <section id="garageScreen" class="screen levels-layout">
+        <div class="screen-head">
+          <p class="eyebrow">Garage</p>
+          <h2>Upgrades and skins</h2>
+          <p>Coins buy practical upgrades. Skins buy confidence. Confidence does not prevent rack damage.</p>
+        </div>
+        <div id="garageGrid" class="garage-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="profileDialog" class="profile-dialog">
+    <form method="dialog" class="dialog-card glass">
+      <button class="dialog-close" value="close" aria-label="Close">×</button>
+      <p class="eyebrow">Local profile</p>
+      <h2>Name your operator</h2>
+      <p>This version saves to this browser. Cloud accounts can be added later with Supabase/Firebase once the core game feel is locked.</p>
+      <label>
+        <span>Display name</span>
+        <input id="profileNameInput" maxlength="24" placeholder="Guest Operator" />
+      </label>
+      <div class="hero-actions centered">
+        <button id="saveProfileBtn" class="primary" value="default">Save</button>
+        <button id="clearSaveBtn" type="button" class="secondary danger-outline">Clear Local Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="game3d.mjs"></script>
+</body>
+</html>

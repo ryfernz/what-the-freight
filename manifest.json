@@ -1,0 +1,18 @@
+{
+  "name": "What the Freight - 3D Prototype",
+  "short_name": "What the Freight",
+  "description": "A browser-based 3D warehouse forklift game for Stuff, Inc.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#07111d",
+  "theme_color": "#0b1220",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
